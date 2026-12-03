@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="Sangwon Hyun">
-<meta name="dcterms.date" content="2026-11-07">
+<meta name="dcterms.date" content="2026-12-02">
 
 <title>3&nbsp; Data imputation and visualization for Environmental Factors – Documenting Data Processing</title>
 <style>
@@ -212,7 +212,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">November 7, 2026</p>
+      <p class="date">December 2, 2026</p>
     </div>
   </div>
   
@@ -296,102 +296,100 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="data-loading-standardization" class="level2" data-number="3.2">
 <h2 data-number="3.2" class="anchored" data-anchor-id="data-loading-standardization"><span class="header-section-number">3.2</span> 2. Data Loading &amp; Standardization</h2>
-<p>Load the cruise dataset and scale numeric features.</p>
+<p>Load the cruise dataset and scale numeric features. (<code>TN398</code> is relabeled as <code>TN398_1min</code>; due to large data size it had to be manually downsampled to 1 minute resolution.)</p>
 <div class="cell">
 <details class="code-fold">
 <summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># </span><span class="al">TODO</span><span class="co">: convert to cruise names</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>cruise_ids <span class="ot">=</span> <span class="fu">c</span>(</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KOK1606"</span>, <span class="do">## G1</span></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">"MGL1704"</span>, <span class="do">## G2</span></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1906"</span>, <span class="do">## G3</span></span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>  <span class="st">"TN397"</span>, <span class="do">## G4</span></span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>  <span class="st">"TN412"</span>,  <span class="do">## G5</span></span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>  <span class="st">"CN11ID"</span>,</span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>  <span class="st">"CN12ID"</span>,</span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>  <span class="st">"CN13ID"</span>,</span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>  <span class="st">"FK180310-1"</span>,</span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>  <span class="st">"FK180310-2"</span>,</span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1314"</span>,</span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1427"</span>,</span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1502"</span>,</span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1508"</span>,</span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1510"</span>,</span>
-<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1512"</span>,</span>
-<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1513"</span>,</span>
-<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1518"</span>,</span>
-<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1601"</span>,</span>
-<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1602"</span>,</span>
-<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1603"</span>,</span>
-<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1708"</span>,</span>
-<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1709"</span>,</span>
-<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1712"</span>,</span>
-<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1713"</span>,</span>
-<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1717"</span>,</span>
-<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1802"</span>,</span>
-<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1805"</span>,</span>
-<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1821"</span>,</span>
-<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1823"</span>,</span>
-<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1901"</span>,</span>
-<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1903"</span>,</span>
-<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1909"</span>,</span>
-<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1912"</span>,</span>
-<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1915"</span>,</span>
-<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1917"</span>,</span>
-<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1919"</span>,</span>
-<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1920"</span>,</span>
-<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1923"</span>,</span>
-<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1924"</span>,</span>
-<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM2001"</span>,</span>
-<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM2002"</span>,</span>
-<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM2009"</span>,</span>
-<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM2010"</span>,</span>
-<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM2011"</span>,</span>
-<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM2013"</span>,</span>
-<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM2014"</span>,</span>
-<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM2101"</span>,</span>
-<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM2103"</span>,</span>
-<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM2104"</span>,</span>
-<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM2105"</span>,</span>
-<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM2109"</span>,</span>
-<span id="cb2-56"><a href="#cb2-56" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM2111"</span>,</span>
-<span id="cb2-57"><a href="#cb2-57" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM2112"</span>,</span>
-<span id="cb2-58"><a href="#cb2-58" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM2209"</span>,</span>
-<span id="cb2-59"><a href="#cb2-59" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KN210-04"</span>,</span>
-<span id="cb2-60"><a href="#cb2-60" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KOK1512"</span>,</span>
-<span id="cb2-61"><a href="#cb2-61" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KOK1515"</span>,</span>
-<span id="cb2-62"><a href="#cb2-62" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KOK1604"</span>,</span>
-<span id="cb2-63"><a href="#cb2-63" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KOK1607"</span>,</span>
-<span id="cb2-64"><a href="#cb2-64" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KOK1608"</span>,</span>
-<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KOK1609"</span>,</span>
-<span id="cb2-66"><a href="#cb2-66" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KOK1801"</span>,</span>
-<span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KOK1803"</span>,</span>
-<span id="cb2-68"><a href="#cb2-68" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KOK1804"</span>,</span>
-<span id="cb2-69"><a href="#cb2-69" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KOK1805"</span>,</span>
-<span id="cb2-70"><a href="#cb2-70" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KOK1806"</span>,</span>
-<span id="cb2-71"><a href="#cb2-71" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KOK1807"</span>,</span>
-<span id="cb2-72"><a href="#cb2-72" aria-hidden="true" tabindex="-1"></a>  <span class="st">"RR1814"</span>,</span>
-<span id="cb2-73"><a href="#cb2-73" aria-hidden="true" tabindex="-1"></a>  <span class="st">"RR1815"</span>,</span>
-<span id="cb2-74"><a href="#cb2-74" aria-hidden="true" tabindex="-1"></a>  <span class="st">"SR1917"</span>,</span>
-<span id="cb2-75"><a href="#cb2-75" aria-hidden="true" tabindex="-1"></a>  <span class="st">"TN243"</span>,</span>
-<span id="cb2-76"><a href="#cb2-76" aria-hidden="true" tabindex="-1"></a>  <span class="st">"TN248"</span>,</span>
-<span id="cb2-77"><a href="#cb2-77" aria-hidden="true" tabindex="-1"></a>  <span class="st">"TN252"</span>,</span>
-<span id="cb2-78"><a href="#cb2-78" aria-hidden="true" tabindex="-1"></a>  <span class="st">"TN257"</span>,</span>
-<span id="cb2-79"><a href="#cb2-79" aria-hidden="true" tabindex="-1"></a>  <span class="st">"TN260"</span>,</span>
-<span id="cb2-80"><a href="#cb2-80" aria-hidden="true" tabindex="-1"></a>  <span class="st">"TN264-265"</span>,</span>
-<span id="cb2-81"><a href="#cb2-81" aria-hidden="true" tabindex="-1"></a>  <span class="st">"TN265"</span>,</span>
-<span id="cb2-82"><a href="#cb2-82" aria-hidden="true" tabindex="-1"></a>  <span class="st">"TN266"</span>,</span>
-<span id="cb2-83"><a href="#cb2-83" aria-hidden="true" tabindex="-1"></a>  <span class="st">"TN267"</span>,</span>
-<span id="cb2-84"><a href="#cb2-84" aria-hidden="true" tabindex="-1"></a>  <span class="st">"TN271"</span>,</span>
-<span id="cb2-85"><a href="#cb2-85" aria-hidden="true" tabindex="-1"></a>  <span class="st">"TN280"</span>,</span>
-<span id="cb2-86"><a href="#cb2-86" aria-hidden="true" tabindex="-1"></a>  <span class="st">"TN291"</span>,</span>
-<span id="cb2-87"><a href="#cb2-87" aria-hidden="true" tabindex="-1"></a>  <span class="st">"TN292"</span>,</span>
-<span id="cb2-88"><a href="#cb2-88" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Tokyo_1"</span>,</span>
-<span id="cb2-89"><a href="#cb2-89" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Tokyo_2"</span>,</span>
-<span id="cb2-90"><a href="#cb2-90" aria-hidden="true" tabindex="-1"></a>  <span class="st">"W1005A"</span>,</span>
-<span id="cb2-91"><a href="#cb2-91" aria-hidden="true" tabindex="-1"></a>  <span class="st">"TN398_1min"</span> <span class="co"># </span><span class="al">TODO</span><span class="co">: document this "one-minute downsample"</span></span>
-<span id="cb2-92"><a href="#cb2-92" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>cruise_ids <span class="ot">=</span> <span class="fu">c</span>(</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KOK1606"</span>, <span class="do">## G1</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"MGL1704"</span>, <span class="do">## G2</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1906"</span>, <span class="do">## G3</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">"TN397"</span>, <span class="do">## G4</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>  <span class="st">"TN412"</span>,  <span class="do">## G5</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>  <span class="st">"CN11ID"</span>,</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>  <span class="st">"CN12ID"</span>,</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>  <span class="st">"CN13ID"</span>,</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>  <span class="st">"FK180310-1"</span>,</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>  <span class="st">"FK180310-2"</span>,</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1314"</span>,</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1427"</span>,</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1502"</span>,</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1508"</span>,</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1510"</span>,</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1512"</span>,</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1513"</span>,</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1518"</span>,</span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1601"</span>,</span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1602"</span>,</span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1603"</span>,</span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1708"</span>,</span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1709"</span>,</span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1712"</span>,</span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1713"</span>,</span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1717"</span>,</span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1802"</span>,</span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1805"</span>,</span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1821"</span>,</span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1823"</span>,</span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1901"</span>,</span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1903"</span>,</span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1909"</span>,</span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1912"</span>,</span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1915"</span>,</span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1917"</span>,</span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1919"</span>,</span>
+<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1920"</span>,</span>
+<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1923"</span>,</span>
+<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM1924"</span>,</span>
+<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM2001"</span>,</span>
+<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM2002"</span>,</span>
+<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM2009"</span>,</span>
+<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM2010"</span>,</span>
+<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM2011"</span>,</span>
+<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM2013"</span>,</span>
+<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM2014"</span>,</span>
+<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM2101"</span>,</span>
+<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM2103"</span>,</span>
+<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM2104"</span>,</span>
+<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM2105"</span>,</span>
+<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM2109"</span>,</span>
+<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM2111"</span>,</span>
+<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM2112"</span>,</span>
+<span id="cb2-56"><a href="#cb2-56" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KM2209"</span>,</span>
+<span id="cb2-57"><a href="#cb2-57" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KN210-04"</span>,</span>
+<span id="cb2-58"><a href="#cb2-58" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KOK1512"</span>,</span>
+<span id="cb2-59"><a href="#cb2-59" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KOK1515"</span>,</span>
+<span id="cb2-60"><a href="#cb2-60" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KOK1604"</span>,</span>
+<span id="cb2-61"><a href="#cb2-61" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KOK1607"</span>,</span>
+<span id="cb2-62"><a href="#cb2-62" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KOK1608"</span>,</span>
+<span id="cb2-63"><a href="#cb2-63" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KOK1609"</span>,</span>
+<span id="cb2-64"><a href="#cb2-64" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KOK1801"</span>,</span>
+<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KOK1803"</span>,</span>
+<span id="cb2-66"><a href="#cb2-66" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KOK1804"</span>,</span>
+<span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KOK1805"</span>,</span>
+<span id="cb2-68"><a href="#cb2-68" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KOK1806"</span>,</span>
+<span id="cb2-69"><a href="#cb2-69" aria-hidden="true" tabindex="-1"></a>  <span class="st">"KOK1807"</span>,</span>
+<span id="cb2-70"><a href="#cb2-70" aria-hidden="true" tabindex="-1"></a>  <span class="st">"RR1814"</span>,</span>
+<span id="cb2-71"><a href="#cb2-71" aria-hidden="true" tabindex="-1"></a>  <span class="st">"RR1815"</span>,</span>
+<span id="cb2-72"><a href="#cb2-72" aria-hidden="true" tabindex="-1"></a>  <span class="st">"SR1917"</span>,</span>
+<span id="cb2-73"><a href="#cb2-73" aria-hidden="true" tabindex="-1"></a>  <span class="st">"TN243"</span>,</span>
+<span id="cb2-74"><a href="#cb2-74" aria-hidden="true" tabindex="-1"></a>  <span class="st">"TN248"</span>,</span>
+<span id="cb2-75"><a href="#cb2-75" aria-hidden="true" tabindex="-1"></a>  <span class="st">"TN252"</span>,</span>
+<span id="cb2-76"><a href="#cb2-76" aria-hidden="true" tabindex="-1"></a>  <span class="st">"TN257"</span>,</span>
+<span id="cb2-77"><a href="#cb2-77" aria-hidden="true" tabindex="-1"></a>  <span class="st">"TN260"</span>,</span>
+<span id="cb2-78"><a href="#cb2-78" aria-hidden="true" tabindex="-1"></a>  <span class="st">"TN264-265"</span>,</span>
+<span id="cb2-79"><a href="#cb2-79" aria-hidden="true" tabindex="-1"></a>  <span class="st">"TN265"</span>,</span>
+<span id="cb2-80"><a href="#cb2-80" aria-hidden="true" tabindex="-1"></a>  <span class="st">"TN266"</span>,</span>
+<span id="cb2-81"><a href="#cb2-81" aria-hidden="true" tabindex="-1"></a>  <span class="st">"TN267"</span>,</span>
+<span id="cb2-82"><a href="#cb2-82" aria-hidden="true" tabindex="-1"></a>  <span class="st">"TN271"</span>,</span>
+<span id="cb2-83"><a href="#cb2-83" aria-hidden="true" tabindex="-1"></a>  <span class="st">"TN280"</span>,</span>
+<span id="cb2-84"><a href="#cb2-84" aria-hidden="true" tabindex="-1"></a>  <span class="st">"TN291"</span>,</span>
+<span id="cb2-85"><a href="#cb2-85" aria-hidden="true" tabindex="-1"></a>  <span class="st">"TN292"</span>,</span>
+<span id="cb2-86"><a href="#cb2-86" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Tokyo_1"</span>,</span>
+<span id="cb2-87"><a href="#cb2-87" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Tokyo_2"</span>,</span>
+<span id="cb2-88"><a href="#cb2-88" aria-hidden="true" tabindex="-1"></a>  <span class="st">"W1005A"</span>,</span>
+<span id="cb2-89"><a href="#cb2-89" aria-hidden="true" tabindex="-1"></a>  <span class="st">"TN398_1min"</span></span>
+<span id="cb2-90"><a href="#cb2-90" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
 <div class="cell">
@@ -544,79 +542,96 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb3-145"><a href="#cb3-145" aria-hidden="true" tabindex="-1"></a>        <span class="at">Status =</span> <span class="fu">ifelse</span>(Imputed_or_not, <span class="st">"Imputed"</span>, <span class="st">"Observed"</span>)</span>
 <span id="cb3-146"><a href="#cb3-146" aria-hidden="true" tabindex="-1"></a>      )</span>
 <span id="cb3-147"><a href="#cb3-147" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-148"><a href="#cb3-148" aria-hidden="true" tabindex="-1"></a>    imputed_plot <span class="ot">&lt;-</span> df_plot <span class="sc">%&gt;%</span></span>
-<span id="cb3-149"><a href="#cb3-149" aria-hidden="true" tabindex="-1"></a>      <span class="fu">group_by</span>(Series) <span class="sc">%&gt;%</span></span>
-<span id="cb3-150"><a href="#cb3-150" aria-hidden="true" tabindex="-1"></a>      <span class="fu">filter</span>(<span class="fu">any</span>(Imputed_or_not)) <span class="sc">%&gt;%</span></span>
-<span id="cb3-151"><a href="#cb3-151" aria-hidden="true" tabindex="-1"></a>      <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> Time, <span class="at">y =</span> Value)) <span class="sc">+</span></span>
-<span id="cb3-152"><a href="#cb3-152" aria-hidden="true" tabindex="-1"></a>      <span class="fu">geom_line</span>(<span class="at">color =</span> <span class="st">"gray50"</span>, <span class="at">linewidth =</span> <span class="fl">0.5</span>, <span class="at">alpha =</span> <span class="fl">0.7</span>) <span class="sc">+</span></span>
-<span id="cb3-153"><a href="#cb3-153" aria-hidden="true" tabindex="-1"></a>      <span class="fu">geom_point</span>(</span>
-<span id="cb3-154"><a href="#cb3-154" aria-hidden="true" tabindex="-1"></a>        <span class="at">data =</span> . <span class="sc">%&gt;%</span> <span class="fu">filter</span>(Imputed_or_not),</span>
-<span id="cb3-155"><a href="#cb3-155" aria-hidden="true" tabindex="-1"></a>        <span class="fu">aes</span>(<span class="at">color =</span> Status),</span>
-<span id="cb3-156"><a href="#cb3-156" aria-hidden="true" tabindex="-1"></a>        <span class="at">size =</span> <span class="fl">0.3</span></span>
-<span id="cb3-157"><a href="#cb3-157" aria-hidden="true" tabindex="-1"></a>      ) <span class="sc">+</span></span>
-<span id="cb3-158"><a href="#cb3-158" aria-hidden="true" tabindex="-1"></a>      <span class="fu">facet_wrap</span>(<span class="sc">~</span> Series_Label, <span class="at">scales =</span> <span class="st">"free_y"</span>) <span class="sc">+</span></span>
-<span id="cb3-159"><a href="#cb3-159" aria-hidden="true" tabindex="-1"></a>      <span class="fu">scale_color_manual</span>(</span>
-<span id="cb3-160"><a href="#cb3-160" aria-hidden="true" tabindex="-1"></a>        <span class="at">values =</span> <span class="fu">c</span>(<span class="st">"Imputed"</span> <span class="ot">=</span> <span class="st">"firebrick"</span>, <span class="st">"Observed"</span> <span class="ot">=</span> <span class="st">"gray30"</span>)</span>
-<span id="cb3-161"><a href="#cb3-161" aria-hidden="true" tabindex="-1"></a>      ) <span class="sc">+</span></span>
-<span id="cb3-162"><a href="#cb3-162" aria-hidden="true" tabindex="-1"></a>      <span class="fu">labs</span>(</span>
-<span id="cb3-163"><a href="#cb3-163" aria-hidden="true" tabindex="-1"></a>        <span class="at">title =</span> <span class="st">"Time Series Imputation via softImpute"</span>,</span>
-<span id="cb3-164"><a href="#cb3-164" aria-hidden="true" tabindex="-1"></a>        <span class="do">##| fig-cap: "Comparison of observed vs. softImpute filled values across series"</span></span>
-<span id="cb3-165"><a href="#cb3-165" aria-hidden="true" tabindex="-1"></a>        <span class="at">x =</span> <span class="st">"Time Index"</span>,</span>
-<span id="cb3-166"><a href="#cb3-166" aria-hidden="true" tabindex="-1"></a>        <span class="at">y =</span> <span class="st">"Value"</span>,</span>
-<span id="cb3-167"><a href="#cb3-167" aria-hidden="true" tabindex="-1"></a>        <span class="at">color =</span> <span class="st">"Data Point"</span></span>
-<span id="cb3-168"><a href="#cb3-168" aria-hidden="true" tabindex="-1"></a>      ) <span class="sc">+</span></span>
-<span id="cb3-169"><a href="#cb3-169" aria-hidden="true" tabindex="-1"></a>      <span class="fu">theme_minimal</span>() <span class="sc">+</span></span>
-<span id="cb3-170"><a href="#cb3-170" aria-hidden="true" tabindex="-1"></a>      <span class="fu">theme</span>(</span>
-<span id="cb3-171"><a href="#cb3-171" aria-hidden="true" tabindex="-1"></a>        <span class="at">legend.position =</span> <span class="st">"bottom"</span>,</span>
-<span id="cb3-172"><a href="#cb3-172" aria-hidden="true" tabindex="-1"></a>        <span class="at">strip.text =</span> <span class="fu">element_text</span>(<span class="at">face =</span> <span class="st">"bold"</span>)</span>
-<span id="cb3-173"><a href="#cb3-173" aria-hidden="true" tabindex="-1"></a>      )</span>
-<span id="cb3-174"><a href="#cb3-174" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-175"><a href="#cb3-175" aria-hidden="true" tabindex="-1"></a>    <span class="fu">ggsave</span>(</span>
-<span id="cb3-176"><a href="#cb3-176" aria-hidden="true" tabindex="-1"></a>      <span class="fu">file.path</span>(figure_dir, <span class="st">"imputation.png"</span>),</span>
-<span id="cb3-177"><a href="#cb3-177" aria-hidden="true" tabindex="-1"></a>      imputed_plot, <span class="at">width =</span> <span class="dv">8</span>, <span class="at">height =</span> <span class="dv">5</span>, <span class="at">units =</span> <span class="st">"in"</span></span>
-<span id="cb3-178"><a href="#cb3-178" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb3-179"><a href="#cb3-179" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-180"><a href="#cb3-180" aria-hidden="true" tabindex="-1"></a>  } <span class="cf">else</span> {</span>
-<span id="cb3-181"><a href="#cb3-181" aria-hidden="true" tabindex="-1"></a>    X_hat <span class="ot">=</span> X_scaled_copy0[, prop_missing <span class="sc">&lt;</span> <span class="fl">0.25</span>]</span>
-<span id="cb3-182"><a href="#cb3-182" aria-hidden="true" tabindex="-1"></a>  }</span>
-<span id="cb3-183"><a href="#cb3-183" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-184"><a href="#cb3-184" aria-hidden="true" tabindex="-1"></a>  <span class="do">## Sanity check: confirm non-imputed entries were untouched:</span></span>
-<span id="cb3-185"><a href="#cb3-185" aria-hidden="true" tabindex="-1"></a>  reconstruction_errors <span class="ot">&lt;-</span> (X_scaled_copy0[, prop_missing <span class="sc">&lt;</span> <span class="fl">0.25</span>] <span class="sc">-</span> X_hat) <span class="sc">%&gt;%</span> </span>
-<span id="cb3-186"><a href="#cb3-186" aria-hidden="true" tabindex="-1"></a>    <span class="fu">as.numeric</span>() <span class="sc">%&gt;%</span> </span>
-<span id="cb3-187"><a href="#cb3-187" aria-hidden="true" tabindex="-1"></a>    <span class="fu">summary</span>() <span class="sc">%&gt;%</span></span>
-<span id="cb3-188"><a href="#cb3-188" aria-hidden="true" tabindex="-1"></a>    <span class="fu">as.list</span>() <span class="sc">%&gt;%</span></span>
-<span id="cb3-189"><a href="#cb3-189" aria-hidden="true" tabindex="-1"></a>    <span class="fu">as_tibble</span>(<span class="at">check.names =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb3-190"><a href="#cb3-190" aria-hidden="true" tabindex="-1"></a>  <span class="fu">writeLines</span>(</span>
-<span id="cb3-191"><a href="#cb3-191" aria-hidden="true" tabindex="-1"></a>    <span class="fu">as.character</span>(</span>
-<span id="cb3-192"><a href="#cb3-192" aria-hidden="true" tabindex="-1"></a>      <span class="fu">make_html_table</span>(</span>
-<span id="cb3-193"><a href="#cb3-193" aria-hidden="true" tabindex="-1"></a>        reconstruction_errors,</span>
-<span id="cb3-194"><a href="#cb3-194" aria-hidden="true" tabindex="-1"></a>        <span class="at">table_caption =</span> <span class="st">"Summary of the reconstruction errors"</span></span>
-<span id="cb3-195"><a href="#cb3-195" aria-hidden="true" tabindex="-1"></a>      )</span>
-<span id="cb3-196"><a href="#cb3-196" aria-hidden="true" tabindex="-1"></a>    ),</span>
-<span id="cb3-197"><a href="#cb3-197" aria-hidden="true" tabindex="-1"></a>    <span class="fu">file.path</span>(figure_dir, <span class="st">"reconstruction_errs.html"</span>)</span>
-<span id="cb3-198"><a href="#cb3-198" aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb3-199"><a href="#cb3-199" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-200"><a href="#cb3-200" aria-hidden="true" tabindex="-1"></a>  <span class="do">## Format the imputed output, re-attach spatial coordinates, and aggregate to hourly resolution.</span></span>
-<span id="cb3-201"><a href="#cb3-201" aria-hidden="true" tabindex="-1"></a>  varnames <span class="ot">=</span> <span class="fu">colnames</span>(X_scaled)</span>
-<span id="cb3-202"><a href="#cb3-202" aria-hidden="true" tabindex="-1"></a>  remaining_names <span class="ot">=</span> varnames[prop_missing <span class="sc">&lt;</span> <span class="fl">0.25</span>]</span>
-<span id="cb3-203"><a href="#cb3-203" aria-hidden="true" tabindex="-1"></a>  <span class="fu">colnames</span>(X_hat) <span class="ot">&lt;-</span> remaining_names</span>
-<span id="cb3-204"><a href="#cb3-204" aria-hidden="true" tabindex="-1"></a>  </span>
-<span id="cb3-205"><a href="#cb3-205" aria-hidden="true" tabindex="-1"></a>  X_imputed <span class="ot">&lt;-</span> X_hat <span class="sc">%&gt;%</span> </span>
-<span id="cb3-206"><a href="#cb3-206" aria-hidden="true" tabindex="-1"></a>    <span class="fu">as_tibble</span>() <span class="sc">%&gt;%</span> </span>
-<span id="cb3-207"><a href="#cb3-207" aria-hidden="true" tabindex="-1"></a>    <span class="fu">add_column</span>(<span class="at">time =</span> time0, <span class="at">lat =</span> lat0, <span class="at">lon =</span> lon0, <span class="at">.before =</span> <span class="dv">1</span>)</span>
-<span id="cb3-208"><a href="#cb3-208" aria-hidden="true" tabindex="-1"></a>  </span>
-<span id="cb3-209"><a href="#cb3-209" aria-hidden="true" tabindex="-1"></a>  X_imputed_hourly <span class="ot">&lt;-</span> X_imputed <span class="sc">%&gt;%</span> </span>
-<span id="cb3-210"><a href="#cb3-210" aria-hidden="true" tabindex="-1"></a>    <span class="fu">group_by</span>(<span class="at">time =</span> lubridate<span class="sc">::</span><span class="fu">floor_date</span>(time, <span class="st">"hour"</span>)) <span class="sc">%&gt;%</span></span>
-<span id="cb3-211"><a href="#cb3-211" aria-hidden="true" tabindex="-1"></a>    <span class="fu">summarize</span>(<span class="fu">across</span>(<span class="fu">where</span>(is.numeric), mean), <span class="at">.groups =</span> <span class="st">"drop"</span>)</span>
-<span id="cb3-212"><a href="#cb3-212" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-213"><a href="#cb3-213" aria-hidden="true" tabindex="-1"></a>  <span class="do">## Save the imputed covariates in a single file;</span></span>
-<span id="cb3-214"><a href="#cb3-214" aria-hidden="true" tabindex="-1"></a>  <span class="fu">write.csv</span>(X_imputed_hourly,</span>
-<span id="cb3-215"><a href="#cb3-215" aria-hidden="true" tabindex="-1"></a>            <span class="at">file =</span> <span class="fu">file.path</span>(outputdir, cruisename, <span class="st">"X-from-cmap-imputed-and-scaled.csv"</span>),</span>
-<span id="cb3-216"><a href="#cb3-216" aria-hidden="true" tabindex="-1"></a>            <span class="at">row.names =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb3-217"><a href="#cb3-217" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-218"><a href="#cb3-218" aria-hidden="true" tabindex="-1"></a>  <span class="do">## Close the tab</span></span>
-<span id="cb3-219"><a href="#cb3-219" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="st">"</span><span class="sc">\n\n</span><span class="st">"</span>)</span>
-<span id="cb3-220"><a href="#cb3-220" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb3-148"><a href="#cb3-148" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Count the number of imputed series in order to adjust figure dimensions</span></span>
+<span id="cb3-149"><a href="#cb3-149" aria-hidden="true" tabindex="-1"></a>    imputed_series_count <span class="ot">&lt;-</span> df_plot <span class="sc">%&gt;%</span></span>
+<span id="cb3-150"><a href="#cb3-150" aria-hidden="true" tabindex="-1"></a>      <span class="fu">filter</span>(Imputed_or_not) <span class="sc">%&gt;%</span></span>
+<span id="cb3-151"><a href="#cb3-151" aria-hidden="true" tabindex="-1"></a>      <span class="fu">distinct</span>(Series) <span class="sc">%&gt;%</span></span>
+<span id="cb3-152"><a href="#cb3-152" aria-hidden="true" tabindex="-1"></a>      <span class="fu">nrow</span>()</span>
+<span id="cb3-153"><a href="#cb3-153" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb3-154"><a href="#cb3-154" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Use that count to determine the number of rows (and height)</span></span>
+<span id="cb3-155"><a href="#cb3-155" aria-hidden="true" tabindex="-1"></a>    imputed_plot_rows <span class="ot">&lt;-</span> <span class="fu">ceiling</span>(imputed_series_count <span class="sc">/</span> <span class="dv">4</span>)</span>
+<span id="cb3-156"><a href="#cb3-156" aria-hidden="true" tabindex="-1"></a>    imputed_plot_height <span class="ot">&lt;-</span> <span class="fu">min</span>(<span class="dv">5</span><span class="sc">/</span><span class="dv">3</span> <span class="sc">*</span> imputed_plot_rows, <span class="dv">49999</span>)</span>
+<span id="cb3-157"><a href="#cb3-157" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-158"><a href="#cb3-158" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Adjust the DPI to avoid exceeding max number of pixels</span></span>
+<span id="cb3-159"><a href="#cb3-159" aria-hidden="true" tabindex="-1"></a>    imputed_plot_dpi <span class="ot">&lt;-</span> <span class="fu">max</span>(</span>
+<span id="cb3-160"><a href="#cb3-160" aria-hidden="true" tabindex="-1"></a>      <span class="dv">1</span>L,</span>
+<span id="cb3-161"><a href="#cb3-161" aria-hidden="true" tabindex="-1"></a>      <span class="fu">min</span>(<span class="dv">300</span>L, <span class="fu">floor</span>(<span class="dv">49999</span> <span class="sc">/</span> <span class="fu">max</span>(<span class="dv">8</span>, imputed_plot_height)))</span>
+<span id="cb3-162"><a href="#cb3-162" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb3-163"><a href="#cb3-163" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-164"><a href="#cb3-164" aria-hidden="true" tabindex="-1"></a>    imputed_plot <span class="ot">&lt;-</span> df_plot <span class="sc">%&gt;%</span></span>
+<span id="cb3-165"><a href="#cb3-165" aria-hidden="true" tabindex="-1"></a>      <span class="fu">group_by</span>(Series) <span class="sc">%&gt;%</span></span>
+<span id="cb3-166"><a href="#cb3-166" aria-hidden="true" tabindex="-1"></a>      <span class="fu">filter</span>(<span class="fu">any</span>(Imputed_or_not)) <span class="sc">%&gt;%</span></span>
+<span id="cb3-167"><a href="#cb3-167" aria-hidden="true" tabindex="-1"></a>      <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> Time, <span class="at">y =</span> Value)) <span class="sc">+</span></span>
+<span id="cb3-168"><a href="#cb3-168" aria-hidden="true" tabindex="-1"></a>      <span class="fu">geom_line</span>(<span class="at">color =</span> <span class="st">"gray50"</span>, <span class="at">linewidth =</span> <span class="fl">0.5</span>, <span class="at">alpha =</span> <span class="fl">0.7</span>) <span class="sc">+</span></span>
+<span id="cb3-169"><a href="#cb3-169" aria-hidden="true" tabindex="-1"></a>      <span class="fu">geom_point</span>(</span>
+<span id="cb3-170"><a href="#cb3-170" aria-hidden="true" tabindex="-1"></a>        <span class="at">data =</span> . <span class="sc">%&gt;%</span> <span class="fu">filter</span>(Imputed_or_not),</span>
+<span id="cb3-171"><a href="#cb3-171" aria-hidden="true" tabindex="-1"></a>        <span class="fu">aes</span>(<span class="at">color =</span> Status),</span>
+<span id="cb3-172"><a href="#cb3-172" aria-hidden="true" tabindex="-1"></a>        <span class="at">size =</span> <span class="fl">0.3</span></span>
+<span id="cb3-173"><a href="#cb3-173" aria-hidden="true" tabindex="-1"></a>      ) <span class="sc">+</span></span>
+<span id="cb3-174"><a href="#cb3-174" aria-hidden="true" tabindex="-1"></a>      <span class="fu">facet_wrap</span>(<span class="sc">~</span> Series_Label, <span class="at">scales =</span> <span class="st">"free_y"</span>, <span class="at">ncol =</span> <span class="dv">4</span>) <span class="sc">+</span></span>
+<span id="cb3-175"><a href="#cb3-175" aria-hidden="true" tabindex="-1"></a>      <span class="fu">scale_color_manual</span>(</span>
+<span id="cb3-176"><a href="#cb3-176" aria-hidden="true" tabindex="-1"></a>        <span class="at">values =</span> <span class="fu">c</span>(<span class="st">"Imputed"</span> <span class="ot">=</span> <span class="st">"firebrick"</span>, <span class="st">"Observed"</span> <span class="ot">=</span> <span class="st">"gray30"</span>)</span>
+<span id="cb3-177"><a href="#cb3-177" aria-hidden="true" tabindex="-1"></a>      ) <span class="sc">+</span></span>
+<span id="cb3-178"><a href="#cb3-178" aria-hidden="true" tabindex="-1"></a>      <span class="fu">labs</span>(</span>
+<span id="cb3-179"><a href="#cb3-179" aria-hidden="true" tabindex="-1"></a>        <span class="at">title =</span> <span class="st">"Time Series Imputation via softImpute"</span>,</span>
+<span id="cb3-180"><a href="#cb3-180" aria-hidden="true" tabindex="-1"></a>        <span class="at">x =</span> <span class="st">"Time Index"</span>,</span>
+<span id="cb3-181"><a href="#cb3-181" aria-hidden="true" tabindex="-1"></a>        <span class="at">y =</span> <span class="st">"Value"</span>,</span>
+<span id="cb3-182"><a href="#cb3-182" aria-hidden="true" tabindex="-1"></a>        <span class="at">color =</span> <span class="st">"Data Point"</span></span>
+<span id="cb3-183"><a href="#cb3-183" aria-hidden="true" tabindex="-1"></a>      ) <span class="sc">+</span></span>
+<span id="cb3-184"><a href="#cb3-184" aria-hidden="true" tabindex="-1"></a>      <span class="fu">theme_minimal</span>() <span class="sc">+</span></span>
+<span id="cb3-185"><a href="#cb3-185" aria-hidden="true" tabindex="-1"></a>      <span class="fu">theme</span>(</span>
+<span id="cb3-186"><a href="#cb3-186" aria-hidden="true" tabindex="-1"></a>        <span class="at">legend.position =</span> <span class="st">"bottom"</span>,</span>
+<span id="cb3-187"><a href="#cb3-187" aria-hidden="true" tabindex="-1"></a>        <span class="at">strip.text =</span> <span class="fu">element_text</span>(<span class="at">face =</span> <span class="st">"bold"</span>)</span>
+<span id="cb3-188"><a href="#cb3-188" aria-hidden="true" tabindex="-1"></a>      )</span>
+<span id="cb3-189"><a href="#cb3-189" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-190"><a href="#cb3-190" aria-hidden="true" tabindex="-1"></a>    <span class="fu">ggsave</span>(</span>
+<span id="cb3-191"><a href="#cb3-191" aria-hidden="true" tabindex="-1"></a>      <span class="fu">file.path</span>(figure_dir, <span class="st">"cmap_imputation.png"</span>),</span>
+<span id="cb3-192"><a href="#cb3-192" aria-hidden="true" tabindex="-1"></a>      imputed_plot, <span class="at">width =</span> <span class="dv">8</span>, <span class="at">height =</span> imputed_plot_height, <span class="at">units =</span> <span class="st">"in"</span>,</span>
+<span id="cb3-193"><a href="#cb3-193" aria-hidden="true" tabindex="-1"></a>      <span class="at">dpi =</span> imputed_plot_dpi,</span>
+<span id="cb3-194"><a href="#cb3-194" aria-hidden="true" tabindex="-1"></a>      <span class="at">limitsize =</span> <span class="cn">FALSE</span></span>
+<span id="cb3-195"><a href="#cb3-195" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb3-196"><a href="#cb3-196" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-197"><a href="#cb3-197" aria-hidden="true" tabindex="-1"></a>  } <span class="cf">else</span> {</span>
+<span id="cb3-198"><a href="#cb3-198" aria-hidden="true" tabindex="-1"></a>    X_hat <span class="ot">=</span> X_scaled_copy0[, prop_missing <span class="sc">&lt;</span> <span class="fl">0.25</span>]</span>
+<span id="cb3-199"><a href="#cb3-199" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb3-200"><a href="#cb3-200" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-201"><a href="#cb3-201" aria-hidden="true" tabindex="-1"></a>  <span class="do">## Sanity check: confirm non-imputed entries were untouched:</span></span>
+<span id="cb3-202"><a href="#cb3-202" aria-hidden="true" tabindex="-1"></a>  reconstruction_errors <span class="ot">&lt;-</span> (X_scaled_copy0[, prop_missing <span class="sc">&lt;</span> <span class="fl">0.25</span>] <span class="sc">-</span> X_hat) <span class="sc">%&gt;%</span> </span>
+<span id="cb3-203"><a href="#cb3-203" aria-hidden="true" tabindex="-1"></a>    <span class="fu">as.numeric</span>() <span class="sc">%&gt;%</span> </span>
+<span id="cb3-204"><a href="#cb3-204" aria-hidden="true" tabindex="-1"></a>    <span class="fu">summary</span>() <span class="sc">%&gt;%</span></span>
+<span id="cb3-205"><a href="#cb3-205" aria-hidden="true" tabindex="-1"></a>    <span class="fu">as.list</span>() <span class="sc">%&gt;%</span></span>
+<span id="cb3-206"><a href="#cb3-206" aria-hidden="true" tabindex="-1"></a>    <span class="fu">as_tibble</span>(<span class="at">check.names =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb3-207"><a href="#cb3-207" aria-hidden="true" tabindex="-1"></a>  <span class="fu">writeLines</span>(</span>
+<span id="cb3-208"><a href="#cb3-208" aria-hidden="true" tabindex="-1"></a>    <span class="fu">as.character</span>(</span>
+<span id="cb3-209"><a href="#cb3-209" aria-hidden="true" tabindex="-1"></a>      <span class="fu">make_html_table</span>(</span>
+<span id="cb3-210"><a href="#cb3-210" aria-hidden="true" tabindex="-1"></a>        reconstruction_errors,</span>
+<span id="cb3-211"><a href="#cb3-211" aria-hidden="true" tabindex="-1"></a>        <span class="at">table_caption =</span> <span class="st">"Summary of the reconstruction errors"</span></span>
+<span id="cb3-212"><a href="#cb3-212" aria-hidden="true" tabindex="-1"></a>      )</span>
+<span id="cb3-213"><a href="#cb3-213" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb3-214"><a href="#cb3-214" aria-hidden="true" tabindex="-1"></a>    <span class="fu">file.path</span>(figure_dir, <span class="st">"reconstruction_errs.html"</span>)</span>
+<span id="cb3-215"><a href="#cb3-215" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb3-216"><a href="#cb3-216" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-217"><a href="#cb3-217" aria-hidden="true" tabindex="-1"></a>  <span class="do">## Format the imputed output, re-attach spatial coordinates, and aggregate to hourly resolution.</span></span>
+<span id="cb3-218"><a href="#cb3-218" aria-hidden="true" tabindex="-1"></a>  varnames <span class="ot">=</span> <span class="fu">colnames</span>(X_scaled)</span>
+<span id="cb3-219"><a href="#cb3-219" aria-hidden="true" tabindex="-1"></a>  remaining_names <span class="ot">=</span> varnames[prop_missing <span class="sc">&lt;</span> <span class="fl">0.25</span>]</span>
+<span id="cb3-220"><a href="#cb3-220" aria-hidden="true" tabindex="-1"></a>  <span class="fu">colnames</span>(X_hat) <span class="ot">&lt;-</span> remaining_names</span>
+<span id="cb3-221"><a href="#cb3-221" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb3-222"><a href="#cb3-222" aria-hidden="true" tabindex="-1"></a>  X_imputed <span class="ot">&lt;-</span> X_hat <span class="sc">%&gt;%</span> </span>
+<span id="cb3-223"><a href="#cb3-223" aria-hidden="true" tabindex="-1"></a>    <span class="fu">as_tibble</span>() <span class="sc">%&gt;%</span> </span>
+<span id="cb3-224"><a href="#cb3-224" aria-hidden="true" tabindex="-1"></a>    <span class="fu">add_column</span>(<span class="at">time =</span> time0, <span class="at">lat =</span> lat0, <span class="at">lon =</span> lon0, <span class="at">.before =</span> <span class="dv">1</span>)</span>
+<span id="cb3-225"><a href="#cb3-225" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb3-226"><a href="#cb3-226" aria-hidden="true" tabindex="-1"></a>  X_imputed_hourly <span class="ot">&lt;-</span> X_imputed <span class="sc">%&gt;%</span> </span>
+<span id="cb3-227"><a href="#cb3-227" aria-hidden="true" tabindex="-1"></a>    <span class="fu">group_by</span>(<span class="at">time =</span> lubridate<span class="sc">::</span><span class="fu">floor_date</span>(time, <span class="st">"hour"</span>)) <span class="sc">%&gt;%</span></span>
+<span id="cb3-228"><a href="#cb3-228" aria-hidden="true" tabindex="-1"></a>    <span class="fu">summarize</span>(<span class="fu">across</span>(<span class="fu">where</span>(is.numeric), mean), <span class="at">.groups =</span> <span class="st">"drop"</span>)</span>
+<span id="cb3-229"><a href="#cb3-229" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-230"><a href="#cb3-230" aria-hidden="true" tabindex="-1"></a>  <span class="do">## Save the imputed covariates in a single file;</span></span>
+<span id="cb3-231"><a href="#cb3-231" aria-hidden="true" tabindex="-1"></a>  <span class="fu">write.csv</span>(X_imputed_hourly,</span>
+<span id="cb3-232"><a href="#cb3-232" aria-hidden="true" tabindex="-1"></a>            <span class="at">file =</span> <span class="fu">file.path</span>(outputdir, cruisename, <span class="st">"X-from-cmap-imputed-and-scaled.csv"</span>),</span>
+<span id="cb3-233"><a href="#cb3-233" aria-hidden="true" tabindex="-1"></a>            <span class="at">row.names =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb3-234"><a href="#cb3-234" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-235"><a href="#cb3-235" aria-hidden="true" tabindex="-1"></a>  <span class="do">## Close the tab</span></span>
+<span id="cb3-236"><a href="#cb3-236" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="st">"</span><span class="sc">\n\n</span><span class="st">"</span>)</span>
+<span id="cb3-237"><a href="#cb3-237" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
 <div class="tabset-margin-container"></div><div class="panel-tabset">
@@ -627,7 +642,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p><img src="figures/KOK1606/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/KOK1606/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/KOK1606/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/KOK1606/imputation.png" style="width:100%;"></p>
+<p><img src="figures/KOK1606/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -689,7 +704,7 @@ NA’s
 <p><img src="figures/MGL1704/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/MGL1704/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/MGL1704/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/MGL1704/imputation.png" style="width:100%;"></p>
+<p><img src="figures/MGL1704/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -751,7 +766,7 @@ NA’s
 <p><img src="figures/KM1906/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/KM1906/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/KM1906/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/KM1906/imputation.png" style="width:100%;"></p>
+<p><img src="figures/KM1906/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -812,7 +827,7 @@ NA’s
 <p><img src="figures/TN397/variable_means.png" style="width:100%;"></p>
 <p><img src="figures/TN397/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/TN397/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/TN397/imputation.png" style="width:100%;"></p>
+<p><img src="figures/TN397/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -873,7 +888,7 @@ NA’s
 <p><img src="figures/TN412/variable_means.png" style="width:100%;"></p>
 <p><img src="figures/TN412/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/TN412/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/TN412/imputation.png" style="width:100%;"></p>
+<p><img src="figures/TN412/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -935,7 +950,7 @@ NA’s
 <p><img src="figures/CN11ID/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/CN11ID/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/CN11ID/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/CN11ID/imputation.png" style="width:100%;"></p>
+<p><img src="figures/CN11ID/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -997,7 +1012,7 @@ NA’s
 <p><img src="figures/CN12ID/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/CN12ID/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/CN12ID/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/CN12ID/imputation.png" style="width:100%;"></p>
+<p><img src="figures/CN12ID/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -1059,7 +1074,7 @@ NA’s
 <p><img src="figures/CN13ID/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/CN13ID/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/CN13ID/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/CN13ID/imputation.png" style="width:100%;"></p>
+<p><img src="figures/CN13ID/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -1121,7 +1136,7 @@ NA’s
 <p><img src="figures/FK180310-1/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/FK180310-1/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/FK180310-1/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/FK180310-1/imputation.png" style="width:100%;"></p>
+<p><img src="figures/FK180310-1/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -1183,7 +1198,7 @@ NA’s
 <p><img src="figures/FK180310-2/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/FK180310-2/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/FK180310-2/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/FK180310-2/imputation.png" style="width:100%;"></p>
+<p><img src="figures/FK180310-2/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -1245,7 +1260,7 @@ NA’s
 <p><img src="figures/KM1314/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/KM1314/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/KM1314/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/KM1314/imputation.png" style="width:100%;"></p>
+<p><img src="figures/KM1314/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -1362,7 +1377,7 @@ Max.
 <p><img src="figures/KM1502/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/KM1502/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/KM1502/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/KM1502/imputation.png" style="width:100%;"></p>
+<p><img src="figures/KM1502/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -1479,7 +1494,7 @@ Max.
 <p><img src="figures/KM1510/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/KM1510/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/KM1510/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/KM1510/imputation.png" style="width:100%;"></p>
+<p><img src="figures/KM1510/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -1541,7 +1556,7 @@ NA’s
 <p><img src="figures/KM1512/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/KM1512/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/KM1512/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/KM1512/imputation.png" style="width:100%;"></p>
+<p><img src="figures/KM1512/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -1603,7 +1618,7 @@ NA’s
 <p><img src="figures/KM1513/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/KM1513/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/KM1513/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/KM1513/imputation.png" style="width:100%;"></p>
+<p><img src="figures/KM1513/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -1885,7 +1900,7 @@ Max.
 <p><img src="figures/KM1708/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/KM1708/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/KM1708/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/KM1708/imputation.png" style="width:100%;"></p>
+<p><img src="figures/KM1708/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -1947,7 +1962,7 @@ NA’s
 <p><img src="figures/KM1709/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/KM1709/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/KM1709/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/KM1709/imputation.png" style="width:100%;"></p>
+<p><img src="figures/KM1709/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -2009,7 +2024,7 @@ NA’s
 <p><img src="figures/KM1712/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/KM1712/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/KM1712/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/KM1712/imputation.png" style="width:100%;"></p>
+<p><img src="figures/KM1712/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -2071,7 +2086,7 @@ NA’s
 <p><img src="figures/KM1713/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/KM1713/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/KM1713/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/KM1713/imputation.png" style="width:100%;"></p>
+<p><img src="figures/KM1713/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -2133,7 +2148,7 @@ NA’s
 <p><img src="figures/KM1717/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/KM1717/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/KM1717/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/KM1717/imputation.png" style="width:100%;"></p>
+<p><img src="figures/KM1717/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -2745,7 +2760,7 @@ Max.
 <p><img src="figures/KM1919/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/KM1919/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/KM1919/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/KM1919/imputation.png" style="width:100%;"></p>
+<p><img src="figures/KM1919/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -2807,7 +2822,7 @@ NA’s
 <p><img src="figures/KM1920/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/KM1920/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/KM1920/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/KM1920/imputation.png" style="width:100%;"></p>
+<p><img src="figures/KM1920/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -2869,7 +2884,7 @@ NA’s
 <p><img src="figures/KM1923/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/KM1923/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/KM1923/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/KM1923/imputation.png" style="width:100%;"></p>
+<p><img src="figures/KM1923/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -2931,7 +2946,7 @@ NA’s
 <p><img src="figures/KM1924/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/KM1924/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/KM1924/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/KM1924/imputation.png" style="width:100%;"></p>
+<p><img src="figures/KM1924/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -3048,7 +3063,7 @@ Max.
 <p><img src="figures/KM2002/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/KM2002/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/KM2002/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/KM2002/imputation.png" style="width:100%;"></p>
+<p><img src="figures/KM2002/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -3163,7 +3178,7 @@ Max.
 <p><img src="figures/KM2010/variable_means.png" style="width:100%;"></p>
 <p><img src="figures/KM2010/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/KM2010/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/KM2010/imputation.png" style="width:100%;"></p>
+<p><img src="figures/KM2010/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -3224,7 +3239,7 @@ NA’s
 <p><img src="figures/KM2011/variable_means.png" style="width:100%;"></p>
 <p><img src="figures/KM2011/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/KM2011/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/KM2011/imputation.png" style="width:100%;"></p>
+<p><img src="figures/KM2011/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -3285,7 +3300,7 @@ NA’s
 <p><img src="figures/KM2013/variable_means.png" style="width:100%;"></p>
 <p><img src="figures/KM2013/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/KM2013/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/KM2013/imputation.png" style="width:100%;"></p>
+<p><img src="figures/KM2013/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -3454,7 +3469,7 @@ Max.
 <p><img src="figures/KM2103/variable_means.png" style="width:100%;"></p>
 <p><img src="figures/KM2103/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/KM2103/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/KM2103/imputation.png" style="width:100%;"></p>
+<p><img src="figures/KM2103/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -3731,7 +3746,7 @@ Max.
 <p><img src="figures/KM2112/variable_means.png" style="width:100%;"></p>
 <p><img src="figures/KM2112/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/KM2112/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/KM2112/imputation.png" style="width:100%;"></p>
+<p><img src="figures/KM2112/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -3847,7 +3862,7 @@ Max.
 <p><img src="figures/KN210-04/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/KN210-04/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/KN210-04/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/KN210-04/imputation.png" style="width:100%;"></p>
+<p><img src="figures/KN210-04/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -4129,7 +4144,7 @@ Max.
 <p><img src="figures/KOK1608/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/KOK1608/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/KOK1608/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/KOK1608/imputation.png" style="width:100%;"></p>
+<p><img src="figures/KOK1608/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -4246,7 +4261,7 @@ Max.
 <p><img src="figures/KOK1801/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/KOK1801/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/KOK1801/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/KOK1801/imputation.png" style="width:100%;"></p>
+<p><img src="figures/KOK1801/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -4418,7 +4433,7 @@ Max.
 <p><img src="figures/KOK1805/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/KOK1805/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/KOK1805/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/KOK1805/imputation.png" style="width:100%;"></p>
+<p><img src="figures/KOK1805/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -4535,7 +4550,7 @@ Max.
 <p><img src="figures/KOK1807/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/KOK1807/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/KOK1807/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/KOK1807/imputation.png" style="width:100%;"></p>
+<p><img src="figures/KOK1807/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -4597,7 +4612,7 @@ NA’s
 <p><img src="figures/RR1814/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/RR1814/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/RR1814/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/RR1814/imputation.png" style="width:100%;"></p>
+<p><img src="figures/RR1814/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -4659,7 +4674,7 @@ NA’s
 <p><img src="figures/RR1815/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/RR1815/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/RR1815/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/RR1815/imputation.png" style="width:100%;"></p>
+<p><img src="figures/RR1815/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -4721,7 +4736,7 @@ NA’s
 <p><img src="figures/SR1917/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/SR1917/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/SR1917/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/SR1917/imputation.png" style="width:100%;"></p>
+<p><img src="figures/SR1917/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -4893,7 +4908,7 @@ Max.
 <p><img src="figures/TN252/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/TN252/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/TN252/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/TN252/imputation.png" style="width:100%;"></p>
+<p><img src="figures/TN252/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -4955,7 +4970,7 @@ NA’s
 <p><img src="figures/TN257/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/TN257/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/TN257/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/TN257/imputation.png" style="width:100%;"></p>
+<p><img src="figures/TN257/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -5072,7 +5087,7 @@ Max.
 <p><img src="figures/TN264-265/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/TN264-265/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/TN264-265/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/TN264-265/imputation.png" style="width:100%;"></p>
+<p><img src="figures/TN264-265/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -5134,7 +5149,7 @@ NA’s
 <p><img src="figures/TN265/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/TN265/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/TN265/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/TN265/imputation.png" style="width:100%;"></p>
+<p><img src="figures/TN265/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -5196,7 +5211,7 @@ NA’s
 <p><img src="figures/TN266/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/TN266/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/TN266/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/TN266/imputation.png" style="width:100%;"></p>
+<p><img src="figures/TN266/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -5258,7 +5273,7 @@ NA’s
 <p><img src="figures/TN267/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/TN267/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/TN267/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/TN267/imputation.png" style="width:100%;"></p>
+<p><img src="figures/TN267/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -5320,7 +5335,7 @@ NA’s
 <p><img src="figures/TN271/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/TN271/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/TN271/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/TN271/imputation.png" style="width:100%;"></p>
+<p><img src="figures/TN271/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -5382,7 +5397,7 @@ NA’s
 <p><img src="figures/TN280/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/TN280/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/TN280/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/TN280/imputation.png" style="width:100%;"></p>
+<p><img src="figures/TN280/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -5444,7 +5459,7 @@ NA’s
 <p><img src="figures/TN291/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/TN291/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/TN291/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/TN291/imputation.png" style="width:100%;"></p>
+<p><img src="figures/TN291/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -5506,7 +5521,7 @@ NA’s
 <p><img src="figures/TN292/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/TN292/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/TN292/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/TN292/imputation.png" style="width:100%;"></p>
+<p><img src="figures/TN292/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -5568,7 +5583,7 @@ NA’s
 <p><img src="figures/Tokyo_1/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/Tokyo_1/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/Tokyo_1/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/Tokyo_1/imputation.png" style="width:100%;"></p>
+<p><img src="figures/Tokyo_1/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -5630,7 +5645,7 @@ NA’s
 <p><img src="figures/Tokyo_2/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/Tokyo_2/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/Tokyo_2/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/Tokyo_2/imputation.png" style="width:100%;"></p>
+<p><img src="figures/Tokyo_2/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -5692,7 +5707,7 @@ NA’s
 <p><img src="figures/W1005A/high_value_variables.png" style="width:100%;"></p>
 <p><img src="figures/W1005A/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/W1005A/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/W1005A/imputation.png" style="width:100%;"></p>
+<p><img src="figures/W1005A/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors
@@ -5753,7 +5768,7 @@ NA’s
 <p><img src="figures/TN398_1min/variable_means.png" style="width:100%;"></p>
 <p><img src="figures/TN398_1min/reconstruction_errors.png" style="width:100%;"></p>
 <p><img src="figures/TN398_1min/NA_distribution.png" style="width:100%;"></p>
-<p><img src="figures/TN398_1min/imputation.png" style="width:100%;"></p>
+<p><img src="figures/TN398_1min/cmap_imputation.png" style="width:100%;"></p>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Summary of the reconstruction errors

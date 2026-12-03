@@ -78,11 +78,9 @@ make_html_table <- function(mytab, table_caption = NULL) {
 
 ## 2. Data Loading & Standardization
 
-Load the cruise dataset and scale numeric features.
+Load the cruise dataset and scale numeric features. (`TN398` is relabeled as `TN398_1min`; due to large data size it had to be manually downsampled to 1 minute resolution.)
 
 ```{r cruises}
-# TODO: convert to cruise names
-
 cruise_ids = c(
   "KOK1606", ## G1
   "MGL1704", ## G2
@@ -171,7 +169,7 @@ cruise_ids = c(
   "Tokyo_1",
   "Tokyo_2",
   "W1005A",
-  "TN398_1min" # TODO: document this "one-minute downsample"
+  "TN398_1min"
 )
 ```
 
@@ -327,6 +325,22 @@ for(cruisename in cruise_ids){
         Status = ifelse(Imputed_or_not, "Imputed", "Observed")
       )
 
+    # Count the number of imputed series in order to adjust figure dimensions
+    imputed_series_count <- df_plot %>%
+      filter(Imputed_or_not) %>%
+      distinct(Series) %>%
+      nrow()
+    
+    # Use that count to determine the number of rows (and height)
+    imputed_plot_rows <- ceiling(imputed_series_count / 4)
+    imputed_plot_height <- min(5/3 * imputed_plot_rows, 49999)
+
+    # Adjust the DPI to avoid exceeding max number of pixels
+    imputed_plot_dpi <- max(
+      1L,
+      min(300L, floor(49999 / max(8, imputed_plot_height)))
+    )
+
     imputed_plot <- df_plot %>%
       group_by(Series) %>%
       filter(any(Imputed_or_not)) %>%
@@ -337,13 +351,12 @@ for(cruisename in cruise_ids){
         aes(color = Status),
         size = 0.3
       ) +
-      facet_wrap(~ Series_Label, scales = "free_y") +
+      facet_wrap(~ Series_Label, scales = "free_y", ncol = 4) +
       scale_color_manual(
         values = c("Imputed" = "firebrick", "Observed" = "gray30")
       ) +
       labs(
         title = "Time Series Imputation via softImpute",
-        ##| fig-cap: "Comparison of observed vs. softImpute filled values across series"
         x = "Time Index",
         y = "Value",
         color = "Data Point"
@@ -355,8 +368,10 @@ for(cruisename in cruise_ids){
       )
 
     ggsave(
-      file.path(figure_dir, "imputation.png"),
-      imputed_plot, width = 8, height = 5, units = "in"
+      file.path(figure_dir, "cmap_imputation.png"),
+      imputed_plot, width = 8, height = imputed_plot_height, units = "in",
+      dpi = imputed_plot_dpi,
+      limitsize = FALSE
     )
 
   } else {
@@ -427,7 +442,7 @@ for(cruisename in cruise_ids){
   print_figure(file.path(figure_dir, "high_value_variables.png"))
   print_figure(file.path(figure_dir, "reconstruction_errors.png"))
   print_figure(file.path(figure_dir, "NA_distribution.png"))
-  print_figure(file.path(figure_dir, "imputation.png"))
+  print_figure(file.path(figure_dir, "cmap_imputation.png"))
 
   summary_file <- file.path(figure_dir, "reconstruction_errs.html")
   if (file.exists(summary_file)) {

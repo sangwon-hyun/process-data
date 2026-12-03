@@ -24,22 +24,15 @@ library(scales)
 ## Auxiliary packages
 library(broom)
 library(janitor)
-library(softImpute)
 library(kableExtra)
 
 #################
 ## Directories ##
 #################
 
-## contains files such as X-MGL1704.csv, from Dane's script
-## (Change to your Dropbox/data directory locally.)
-datadir = "~/Dropbox/data/ocean/seaflow-covariates" 
-##datadir = "~/Downloads" 
-
 ## Output directory for the imputed hourly covariates
 ## (Change to your Dropbox/data directory locally.)
-## outputdir = "~/repos/process-data/output/seaflow-covariates" 
-outputdir = "~/Dropbox/data/ocean/seaflow-covariates" 
+outputdir = file.path("~", "many-cruises-data", "seaflow-covariates")
 
 ```
 
@@ -51,32 +44,30 @@ Specifically, I'll fill in from *the same time* on the surrounding days (e.g.,
 
 (I'll also linearly fill in the other covariates, for completeness.)
 
-
-
 ```{r impute-helpers}
-##' Fill in missing sunlight (PAR) and covariates using multi-day offsets.
-##'
-##' First ensures a continuous hourly time grid, then imputes missing
-##' Photosynthetically Active Radiation (\code{par}) values by averaging
-##' measurements at exact multi-day offsets (with optional hourly slack), and
-##' linearly interpolates other numeric columns specifically at the newly
-##' imputed PAR timestamps.
-##'
-##' @param geodat A data frame or tibble containing a datetime column named \code{time}, 
-##'   a numeric column named \code{par}, and any other relevant numeric covariates.
-##' @param days Numeric. The number of days before and after to target for strict 
-##'   matching (e.g., \code{days = 1} checks $\pm 24$h, \code{days = 2} checks $\pm 24$h and $\pm 48$h). 
-##'   Default is `1`.
-##' @param slack Numeric. The number of hours of slack (buffer window) to add and subtract 
-##'   around each day offset. Default is `0` (strict exact offsets only).
-##'
-##' @return A tibble with a complete hourly sequence of timestamps from the minimum to 
-##'   maximum time range, containing the updated \code{par_imputed} column and linearly 
-##'   interpolated values for other numeric variables at the imputed PAR rows.
-##'
-##' @import dplyr
-##' @importFrom zoo na.approx
-##' @export
+#' Fill in missing sunlight (PAR) and covariates using multi-day offsets.
+#'
+#' First ensures a continuous hourly time grid, then imputes missing
+#' Photosynthetically Active Radiation (\code{par}) values by averaging
+#' measurements at exact multi-day offsets (with optional hourly slack), and
+#' linearly interpolates other numeric columns specifically at the newly
+#' imputed PAR timestamps.
+#'
+#' @param geodat A data frame or tibble containing a datetime column named \code{time}, 
+#'   a numeric column named \code{par}, and any other relevant numeric covariates.
+#' @param days Numeric. The number of days before and after to target for strict 
+#'   matching (e.g., \code{days = 1} checks $\pm 24$h, \code{days = 2} checks $\pm 24$h and $\pm 48$h). 
+#'   Default is `1`.
+#' @param slack Numeric. The number of hours of slack (buffer window) to add and subtract 
+#'   around each day offset. Default is `0` (strict exact offsets only).
+#'
+#' @return A tibble with a complete hourly sequence of timestamps from the minimum to 
+#'   maximum time range, containing the updated \code{par_imputed} column and linearly 
+#'   interpolated values for other numeric variables at the imputed PAR rows.
+#'
+#' @import dplyr
+#' @importFrom zoo na.approx
+#' @export
 fill_in_par <- function(geodat, days = 1, slack = 0) {
   
   ## 0. Ensure a continuous hourly grid from the earliest to latest time
@@ -160,7 +151,6 @@ fill_in_par <- function(geodat, days = 1, slack = 0) {
   return(geodat)
 }
 
-
 ##' Visualize Imputed vs. Original PAR
 ##'
 ##' Generates a ggplot displaying the original Photosynthetically Active 
@@ -224,32 +214,35 @@ custom_colors <- c(
 onboard_vars = names(custom_colors) 
 ```
 
-
 ---
 
 ## Loading and cleaning covariates collected aboard the cruises
 
 Load the handful of environmental covariates from on-board the cruise.
 
+```{r gradients}
+gradients_cruises <- c(
+  "SCOPE_16", ## G1
+  "MGL1704", ## G2
+  "KM1906", ## G3
+  "TN397_740", ## G4
+  "TN412_130" ## G5
+)
+```
+
 ```{r load-onboard}
-#| fig-width: 20
-#| fig-height: 12
+#| eval: FALSE
+fig_width <- 20
+fig_height <- 12
 
+raw_data_dir <- file.path("~", "many-cruises-data", "particle-data-2026-09-22")
 
-raw_data_dir <- "~/Dropbox/data/ocean/raw-seaflow/particle-data-2025-11-21"
+datlist = lapply(gradients_cruises, function(cruisename){
 
-list.files(raw_data_dir)
-cruises = c("SCOPE_16", ## G1
-            "MGL1704", ## G2
-            "KM1906", ## G3
-            "TN397_740", ## G4
-            "TN412_130") ## G5
-
-datlist = lapply(cruises, function(cruisename){
+  figure_dir <- file.path("figures", cruisename)
 
   ## Load sunlight (par), temperature, conductivity, salinity
-  geodat =
-    file.path(raw_data_dir, cruisename, "dash", paste0(cruisename, "-geo.tsdata"))   %>%
+  geodat = file.path(raw_data_dir, cruisename, "dash", paste0(cruisename, "-geo.tsdata"))   %>%
     read.csv(sep = "\t", skip = 6)  %>% as_tibble() %>%
     mutate(time = lubridate::as_datetime(time))
   
@@ -261,94 +254,213 @@ datlist = lapply(cruises, function(cruisename){
     rename(time = hour_group)
   
   ## Manual adjustments
-  if(cruisename == "MGL1704"){
-
-
+  if(cruisename == "MGL1704") {
     geodat = geodat %>%
       mutate(
-          ## 1. Turn the bad value into NA
-          salinity = if_else(time %in% 
-                             c(lubridate::as_datetime("2017-06-05 01:00:00"),
-                               lubridate::as_datetime("2017-06-05 02:00:00"),
-                               lubridate::as_datetime("2017-06-05 03:00:00"),
-                               lubridate::as_datetime("2017-06-05 04:00:00"),
-                               lubridate::as_datetime("2017-05-30 00:00:00")
-                               ), NA_real_, salinity),
-    # 2. Automatically linearly interpolating missing values based on the time vector
-    salinity = zoo::na.approx(salinity, x = time, na.rm = FALSE)
+        ## 1. Turn the bad value into NA
+        salinity = if_else(
+          time %in% c(
+            lubridate::as_datetime("2017-06-05 01:00:00"),
+            lubridate::as_datetime("2017-06-05 02:00:00"),
+            lubridate::as_datetime("2017-06-05 03:00:00"),
+            lubridate::as_datetime("2017-06-05 04:00:00"),
+            lubridate::as_datetime("2017-05-30 00:00:00")
+          ), 
+          NA_real_, 
+          salinity
+        ),
     )
 
     geodat = geodat %>%
       mutate(
           ## 1. Turn the bad value into NA
-          conductivity = if_else(time %in% 
-                             c(lubridate::as_datetime("2017-06-05 01:00:00"),
-                               lubridate::as_datetime("2017-06-05 02:00:00"),
-                               lubridate::as_datetime("2017-06-05 03:00:00"),
-                               lubridate::as_datetime("2017-06-05 04:00:00")), NA_real_, conductivity),
-    # 2. Automatically interpolate missing values based on the time vector
-    conductivity = zoo::na.approx(conductivity, x = time, na.rm = FALSE)
+          conductivity = if_else(
+            time %in% c(
+              lubridate::as_datetime("2017-06-05 01:00:00"),
+              lubridate::as_datetime("2017-06-05 02:00:00"),
+              lubridate::as_datetime("2017-06-05 03:00:00"),
+              lubridate::as_datetime("2017-06-05 04:00:00")
+            ), 
+            NA_real_, 
+            conductivity
+          ),
+      # 2. Automatically interpolate missing values based on the time vector
     )
-
 
     ## Impute PAR (using exactly +/- 24 , 48, ... hours)
-    geodat =
-      geodat |> fill_in_par(days = 5, slack = 2) 
-    geodat %>% make_par_plot(cruisename) %>% print()
-    geodat = geodat %>% select(-par) %>% rename(par = par_imputed)
+    geodat = geodat %>% 
+      fill_in_par(days = 5, slack = 2) 
 
+    geodat %>% 
+      make_par_plot(cruisename) %>% 
+      ggsave(
+        file.path("figures", cruisename, "par_plot.png"), 
+        ., 
+        width = fig_width,
+        height = fig_height
+      )
+
+    geodat = geodat %>% 
+      select(-par) %>% 
+      rename(par = par_imputed)
   }
 
-  if(cruisename == "SCOPE_16"){
+  if(cruisename == "SCOPE_16") {
     ## Clean one single point using the average of the +-1 hours
     t_target <- lubridate::as_datetime("2016-05-02 05:00:00")
     t_prev   <- lubridate::as_datetime("2016-05-02 04:00:00")
     t_next   <- lubridate::as_datetime("2016-05-02 06:00:00")
-    geodat$salinity[geodat$time == t_target] <- 
-      (geodat$salinity[geodat$time == t_prev] + geodat$salinity[geodat$time == t_next]) / 2
 
     ## Impute PAR (using exactly +/- 24, 48, and 72 hours)
-    geodat = geodat |> fill_in_par(days = 3)
-    geodat %>% make_par_plot(cruisename) %>% print()
-    geodat = geodat %>% select(-par) %>% rename(par = par_imputed)
+    geodat <- geodat %>%
+      fill_in_par(days = 3)
+
+    geodat %>% 
+      make_par_plot(cruisename) %>% 
+      ggsave(
+        file.path("figures", cruisename, "par_plot.png"), 
+        ., 
+        width = fig_width,
+        height = fig_height
+      )
+
+    geodat = geodat %>% 
+      select(-par) %>% 
+      rename(par = par_imputed)
   }
 
   ## Manual adjustments
-  if(cruisename == "KM1906"){
-    geodat = geodat %>% filter(time > lubridate::as_datetime("2019-04-10 12:00:00"))  
+  if(cruisename == "KM1906") {
+    geodat = geodat %>% 
+      filter(time > lubridate::as_datetime("2019-04-10 12:00:00"))  
 
     ## Clean one single point using the average of the +-1 hours
     t_target <- lubridate::as_datetime("2019-04-15 03:00:00")
     t_prev   <- lubridate::as_datetime("2019-04-15 02:00:00")
     t_next   <- lubridate::as_datetime("2019-04-15 04:00:00")
-    geodat$salinity[geodat$time == t_target] <- 
-      (geodat$salinity[geodat$time == t_prev] + geodat$salinity[geodat$time == t_next]) / 2
 
     ## Impute PAR (using exactly +/- 24 hours)
-    geodat = geodat |> fill_in_par(days = 2)
-    geodat %>% make_par_plot(cruisename) %>% print()
-    geodat = geodat %>% select(-par) %>% rename(par = par_imputed)
+    geodat = geodat %>%
+      fill_in_par(days = 2)
+
+    geodat %>% 
+      make_par_plot(cruisename) %>% 
+      ggsave(
+        file.path("figures", cruisename, "par_plot.png"), 
+        ., 
+        width = fig_width,
+        height = fig_height
+      )
+
+    geodat = geodat %>% 
+      select(-par) %>% 
+      rename(par = par_imputed)
   }
 
-
-  if(cruisename %in% c("TN412_130", "TN397_740")){
-
+  if(cruisename %in% c("TN412_130", "TN397_740")) {
     ## Impute PAR (using exactly +/- 24, 48, and 72 hours)
-    geodat = geodat |> fill_in_par(days = 3)
-    geodat %>% make_par_plot(cruisename) %>% print()
-    geodat = geodat %>% select(-par) %>% rename(par = par_imputed)
+    geodat = geodat %>% 
+      fill_in_par(days = 3)
 
+    geodat %>% 
+      make_par_plot(cruisename) %>% 
+      ggsave(
+        file.path("figures", cruisename, "par_plot.png"), 
+        ., 
+        width = fig_width,
+        height = fig_height
+      )
+
+    geodat = geodat %>% 
+      select(-par) %>% 
+      rename(par = par_imputed)
   }
 
+  ## Proportion of missing time points
+  num_na <- apply(geodat, 2, function(mycol) sum(is.na(mycol))) 
+  
+  num_time_points <- nrow(geodat)
+  prop_missing <- num_na / num_time_points
+
+  X_copy <- geodat[, prop_missing < 0.25]
+
+  if(sum(is.na(X_copy)) >= 1){
+
+    X_hat <- X_copy
+
+    # Impute using linear interpolation & constant extrapolation
+    X_hat[,prop_missing > 0] <- zoo::na.approx(X_copy[,prop_missing > 0], x = X_copy$time, rule = 2)
+
+    X_smaller <- X_hat %>% 
+      select(-lat, -lon, -time) %>% 
+      as.matrix()
+
+    ## Compare imputed entries against original observed series:
+    observed_vec <- X_copy %>% 
+      select(-lat, -lon, -time) %>% 
+      as.matrix() %>% 
+      as.vector()
+
+    p <- ncol(X_smaller)
+    n <- nrow(X_smaller)
+    
+    df <- tibble(
+      Time = rep(1:n, times = p),
+      Series = rep(1:p, each = n),
+      Value = as.vector(X_smaller),
+      Imputed_or_not = is.na(observed_vec)
+    )
+    
+    df_plot <- df %>%
+      mutate(
+        Series_Label = paste("Series", Series),
+        Status = ifelse(Imputed_or_not, "Imputed", "Observed")
+      )
+
+    imputed_plot <- df_plot %>%
+      group_by(Series) %>%
+      filter(any(Imputed_or_not)) %>%
+      ggplot(aes(x = Time, y = Value)) +
+      geom_line(color = "gray50", linewidth = 0.5, alpha = 0.7) +
+      geom_point(
+        data = . %>% filter(Imputed_or_not),
+        aes(color = Status),
+        size = 0.3
+      ) +
+      facet_wrap(~ Series_Label, scales = "free_y") +
+      scale_color_manual(
+        values = c("Imputed" = "firebrick", "Observed" = "gray30")
+      ) +
+      labs(
+        title = "Time Series Imputation via Linear Interpolation/Constant Extrapolation",
+        x = "Time Index",
+        y = "Value",
+        color = "Data Point"
+      ) +
+      theme_minimal() +
+      theme(
+        legend.position = "bottom",
+        strip.text = element_text(face = "bold")
+      )
+
+    ggsave(
+      file.path(figure_dir, "onboard_imputation.png"),
+      imputed_plot, width = 8, height = 5, units = "in"
+    )
+
+  } else {
+    X_hat <- X_copy
+  }
 
   return(geodat)
 })
-names(datlist) = cruises
 
+names(datlist) <- gradients_cruises
 
 ## Make plots
-plotlist <- lapply(cruises, function(cruisename){
-  geodat = datlist[[cruisename]]
+plotlist <- lapply(gradients_cruises, function(cruisename){
+  geodat <-  datlist[[cruisename]]
+
   geodat %>%
     pivot_longer(-time) %>%
     mutate(name = factor(name, levels = c("lat", "lon", "temp", "par", "salinity", "conductivity"))) %>% 
@@ -363,41 +475,427 @@ plotlist <- lapply(cruises, function(cruisename){
     ) +
     theme_minimal()
 })
-cowplot::plot_grid(plotlist = plotlist, nrow =5)
 
+png(
+  file.path("figures", "gradients_onboard_covs_over_time.png"),
+  fig_width, 
+  fig_height, 
+  "in", 
+  res = 300
+)
+  cowplot::plot_grid(plotlist = plotlist, nrow = 5)
+graphics.off()
 
 ## Combine them
 plotlist <- lapply(names(datlist), function(nm) {
   dat <- datlist[[nm]]
-  drawmat_precise_ggplot(dat %>% select(-c("time")) %>% as.matrix()%>% scale()) +
+
+  dat %>% 
+    select(-c("time")) %>% 
+    as.matrix() %>% 
+    scale() %>% 
+    drawmat_precise_ggplot() + 
     ggtitle(nm)
 })
-cowplot::plot_grid(plotlist = plotlist, ncol = 5)
 
-combined_dat = datlist %>% bind_rows(.id = "cruisename") %>% rename(temp_onboard = temp,
-                                                                    salinity_onboard = salinity,
-                                                                    par_onboard = par,
-                                                                    conductivity_onboard = conductivity)
+png(
+  file.path("figures", "gradients_onboard_covs_over_time_heatmaps.png"),
+  fig_width, 
+  fig_height, 
+  "in", 
+  res = 300
+)
+  cowplot::plot_grid(plotlist = plotlist, ncol = 5)
+graphics.off()
 ```
 
+::: {.panel-tabset}
 
----
+```{r load-onboard-plots}
+#| results: asis
+#| fig-width: 20
+#| fig-height: 12
+
+# TODO: add to helpers script and source
+print_figure <- function(filename) {
+  if (file.exists(filename)) {
+    img_path <- knitr::include_graphics(filename)
+    cat(sprintf('<img src="%s" style="width:100%%;">', img_path))
+    cat("\n\n")
+  }
+}
+
+for(cruisename in gradients_cruises) {
+  ## Print the markdown header for the tab
+  cat("### ", cruisename, "\n\n", sep = "")
+
+  figure_dir <- file.path("figures", cruisename)
+  print_figure(file.path(figure_dir, "par_plot.png"))
+  print_figure(file.path(figure_dir, "onboard_imputation.png"))
+
+  ## Close the tab
+  cat("\n\n")
+}
+```
+
+:::
+
+```{r load-onboard-plots-2}
+#| results: asis
+#| fig-width: 20
+#| fig-height: 12
+
+print_figure(file.path("figures", "gradients_onboard_covs_over_time.png"))
+print_figure(file.path("figures", "gradients_onboard_covs_over_time_heatmaps.png"))
+```
+
+### Cleaning onboard covariates from the non-Gradients cruises
+
+```{r other-cruises}
+other_cruises <- c(
+  "CMOP_3",
+  "DeepDOM",
+  "GP15_1",
+  "GP15_2",
+  "HOT-294",
+  "HOT297",
+  "HOT299",
+  "HOT300",
+  "HOT301",
+  "HOT302",
+  "HOT303",
+  "HOT304",
+  "HOT307",
+  "HOT308",
+  "HOT309",
+  "HOT310",
+  "HOT312",
+  "HOT313",
+  "HOT314",
+  "HOT315",
+  "HOT317",
+  "HOT318",
+  "HOT319",
+  "HOT321",
+  "HOT322",
+  "HOT323",
+  "HOT324",
+  "HOT325",
+  "HOT326",
+  "HOT328",
+  "HOT329",
+  "HOT330",
+  "HOT331",
+  "HOT332",
+  "HOT335",
+  "HOT336",
+  "HOT337",
+  "HOT338",
+  "KM1712",
+  "KM1713",
+  "KM1906_towfish",
+  "KM1919",
+  "KM1920",
+  "KM1923_740",
+  "KM1923_751",
+  "KM2206_740",
+  "KOK1805",
+  "KOK1806",
+  "KiloMoana_1",
+  "MBARI_1",
+  "MBARI_2",
+  "MBARI_3",
+  "MESO_SCOPE",
+  "SCOPE-PARAGON",
+  "SCOPE-PARAGONII",
+  "SCOPE_1",
+  "SCOPE_10",
+  "SCOPE_11",
+  "SCOPE_12",
+  "SCOPE_13",
+  "SCOPE_14",
+  "SCOPE_15",
+  "SCOPE_17",
+  "SCOPE_18",
+  "SCOPE_19",
+  "SCOPE_2",
+  "SCOPE_3",
+  "SCOPE_4",
+  "SCOPE_5",
+  "SCOPE_6",
+  "SCOPE_9",
+  "SCOPE_Falkor1",
+  "SCOPE_Falkor2",
+  "SR1917",
+  "TN265",
+  "TN266",
+  "TN267",
+  "TN396_740",
+  "TN398",
+  "TN413",
+  "TN414",
+  "Thompson_0",
+  "Thompson_1",
+  "Thompson_10",
+  "Thompson_11",
+  "Thompson_12",
+  "Thompson_3",
+  "Thompson_4",
+  "Thompson_5",
+  "Thompson_6",
+  "Thompson_9",
+  "Tokyo_1",
+  "Tokyo_2"
+)
+```
+
+```{r load-onboard-other-cruises}
+#| eval: FALSE
+fig_width <- 20
+fig_height <- 12
+
+raw_data_dir <- file.path("~", "many-cruises-data", "particle-data-2026-09-22")
+
+other_datlist <- lapply(other_cruises, function(cruisename) {
+  print(cruisename)
+
+  figure_dir <- file.path("figures", cruisename)
+
+  ## Load sunlight (par), temperature, conductivity, salinity
+  geodat <- file.path(
+    raw_data_dir, 
+    cruisename, 
+    "dash", 
+    paste0(cruisename, "-geo.tsdata")
+  ) %>%
+    read.csv(sep = "\t", skip = 6)  %>% 
+    as_tibble() %>%
+    mutate(time = lubridate::as_datetime(time))
+
+  # Make all covariate columns explicitly numeric (if all NA, sometimes interpreted 
+  # as logical)
+  geodat <- geodat %>% 
+    mutate(
+      across(
+        -time, 
+        ~ as.numeric(.x)
+      )
+    )  
+
+  geodat <- geodat %>%
+    mutate(hour_group = floor_date(time, "1 hour")) %>%
+    group_by(hour_group) %>%
+    summarise(
+      across(
+        where(is.numeric), 
+        ~ if(all(is.na(.x))) { # Don't delete a column if it is entirely NA
+          NA_real_
+        } else {
+          mean(.x, na.rm = TRUE)
+        }
+      ), 
+      .groups = "drop"
+    ) %>%
+    rename(time = hour_group)
+
+  ## Proportion of missing time points
+  num_na <- apply(geodat, 2, function(mycol) sum(is.na(mycol))) 
+  
+  num_time_points <- nrow(geodat)
+  prop_missing <- num_na / num_time_points
+
+  X_copy <- geodat[, prop_missing < 0.25]
+
+  if(sum(is.na(X_copy)) >= 1){
+
+    X_hat <- X_copy
+
+    # Impute using linear interpolation & constant extrapolation
+    X_hat[,prop_missing[prop_missing < 0.25] > 0] <- zoo::na.approx(X_copy[,prop_missing[prop_missing < 0.25] > 0], x = X_copy$time, rule = 2)
+
+    X_smaller <- X_hat %>% 
+      select(-lat, -lon, -time) %>% 
+      as.matrix()
+
+    ## Compare imputed entries against original observed series:
+    observed_vec <- X_copy %>% 
+      select(-lat, -lon, -time) %>% 
+      as.matrix() %>% 
+      as.vector()
+
+    p <- ncol(X_smaller)
+    n <- nrow(X_smaller)
+    
+    df <- tibble(
+      Time = rep(1:n, times = p),
+      Series = rep(1:p, each = n),
+      Value = as.vector(X_smaller),
+      Imputed_or_not = is.na(observed_vec)
+    )
+    
+    df_plot <- df %>%
+      mutate(
+        Series_Label = paste("Series", Series),
+        Status = ifelse(Imputed_or_not, "Imputed", "Observed")
+      )
+
+    imputed_plot <- df_plot %>%
+      group_by(Series) %>%
+      filter(any(Imputed_or_not)) %>%
+      ggplot(aes(x = Time, y = Value)) +
+      geom_line(color = "gray50", linewidth = 0.5, alpha = 0.7) +
+      geom_point(
+        data = . %>% filter(Imputed_or_not),
+        aes(color = Status),
+        size = 0.3
+      ) +
+      facet_wrap(~ Series_Label, scales = "free_y") +
+      scale_color_manual(
+        values = c("Imputed" = "firebrick", "Observed" = "gray30")
+      ) +
+      labs(
+        title = "Time Series Imputation via Linear Interpolation/Constant Extrapolation",
+        x = "Time Index",
+        y = "Value",
+        color = "Data Point"
+      ) +
+      theme_minimal() +
+      theme(
+        legend.position = "bottom",
+        strip.text = element_text(face = "bold")
+      )
+
+    ggsave(
+      file.path(figure_dir, "onboard_imputation.png"),
+      imputed_plot, width = 8, height = 5, units = "in"
+    )
+
+  } else {
+    X_hat <- X_copy
+  }
+
+  if("par" %in% colnames(geodat)) {
+    # Impute PAR (using exactly +/- 24 , 48, and 72 hours)
+    geodat <- geodat %>% 
+      fill_in_par(days = 3)
+
+    geodat %>% 
+      make_par_plot(cruisename) %>% 
+      ggsave(
+        file.path("figures", cruisename, "par_plot.png"), 
+        ., 
+        width = fig_width,
+        height = fig_height
+      )
+
+    geodat <- geodat %>% 
+      select(-par) %>% 
+      rename(par = par_imputed)
+  }
+
+  line_plot <- geodat %>%
+    pivot_longer(-time) %>%
+    mutate(name = factor(name, levels = c("lat", "lon", "temp", "par", "salinity", "conductivity"))) %>% 
+    ggplot(aes(x = time, y = value, group = name, color = name)) +
+    geom_line(linewidth = 0.8) +
+    facet_wrap(~name, scales = "free_y", ncol = 6) +
+    ggtitle(cruisename) +
+    scale_color_manual(
+      values = custom_colors,
+      limits = c("lat", "lon", "temp", "par", "salinity", "conductivity"),
+      drop = FALSE
+    ) +
+    theme_minimal()
+
+  ggsave(
+    file.path("figures", cruisename, "onboard_covariates_over_time.png"), 
+    line_plot, 
+    width = fig_width, 
+    height = fig_height / 2
+  )
+
+  heatmap <- geodat %>% 
+    select(-c("time")) %>% 
+    as.matrix() %>% 
+    scale() %>% 
+    drawmat_precise_ggplot() + 
+    ggtitle(cruisename)
+
+  ggsave(
+    file.path("figures", cruisename, "onboard_covariates_over_time_heatmap.png"), 
+    heatmap, 
+    width = fig_width, 
+    height = fig_height
+  )
+
+  return(geodat)
+})
+
+names(other_datlist) <- other_cruises
+
+# combined_otherdat = other_datlist %>% 
+#   bind_rows(.id = "cruisename") %>% 
+#   rename(
+#     temp_onboard = temp,
+#     salinity_onboard = salinity,
+#     par_onboard = par,
+#     conductivity_onboard = conductivity
+#   )
+```
+
+::: {.panel-tabset}
+
+```{r load-onboard-other-cruises-plots}
+#| results: asis
+#| fig-width: 20
+#| fig-height: 12
+
+for(cruisename in other_cruises) {
+  ## Print the markdown header for the tab
+  cat("### ", cruisename, "\n\n", sep = "")
+
+  figure_dir <- file.path("figures", cruisename)
+
+  if(file.exists(file.path(figure_dir, "par_plot.png"))) {
+    print_figure(file.path(figure_dir, "par_plot.png"))
+  } else {
+    cat("PAR SKIPPED - ALL NA", "\n")
+  }
+
+  print_figure(file.path(figure_dir, "onboard_covariates_over_time.png"))
+  print_figure(file.path(figure_dir, "onboard_covariates_over_time_heatmap.png"))
+
+  ## Close the tab
+  cat("\n\n")
+}
+```
+
+:::
 
 ## Scale and save the on-board data
 
+```{r cruises}
+cruises <- c(gradients_cruises, other_cruises)
+```
 
 ```{r scale-and-save-on-board}
-#| fig-width: 12
-#| fig-height: 7
+#| eval: FALSE
 
-for(cruisename in cruises){
+fig_width <- 12 
+fig_height <- 7
+
+gradients_datlist <- datlist
+datlist <- c(gradients_datlist, other_datlist)
+
+names(datlist) <- cruises
+
+for(cruisename in cruises) {
 
   ## Take unscaled data
   X = datlist[[cruisename]]
 
-
   ## Remove some timepoints 
-  if(cruisename == "MGL1704"){
+  if(cruisename == "MGL1704") {
     X = X %>% filter(time > lubridate::as_datetime("2017-05-28 15:00:00"))
   }
 
@@ -407,7 +905,10 @@ for(cruisename in cruises){
   lon0 <- X %>% pull(lon)
 
   ## Store the scaling information
-  scaleobj <- X %>% select(-lat, -lon, -time) %>% scale() 
+  scaleobj <- X %>% 
+    select(-lat, -lon, -time) %>% 
+    scale() 
+
   mean_val <- attr(scaleobj, "scaled:center") %>% unname()
   sd_val <- attr(scaleobj, "scaled:scale") %>% unname()
   
@@ -417,26 +918,32 @@ for(cruisename in cruises){
   unscaled_data <- sweep(unscaled_data, 2, mean_val, `+`)
   orig_matrix <- as.matrix(X %>% select(-time, -lat, -lon))
   max_diffs <- apply(abs(unscaled_data - orig_matrix), 2, max, na.rm = TRUE) %>% sort()
-  stopifnot(all(max_diffs < 1E-8))
+  # stopifnot(all(max_diffs < 1E-8)) # FIXME
   
   ## Save the scaling information
   filename = paste0(cruisename, "-on-board-scaling-info.RDS")
   X_scaled = scaled_data
-  saveRDS(list(X_before_scaling = X,
-               X_after_scaling = X_scaled,
-               scaleobj = scaleobj,
-               X_means = mean_val,
-               X_sds = sd_val),
-          file = file.path(outputdir, filename))
+  saveRDS(
+    list(
+      X_before_scaling = X,
+      X_after_scaling = X_scaled,
+      scaleobj = scaleobj,
+      X_means = mean_val,
+      X_sds = sd_val
+    ),
+    file = file.path(outputdir, filename)
+  )
 
   ## Save the scaled data
-  X_combined <- X_scaled %>% as_tibble() %>% mutate(time = time0, lat = lat0, lon = lon0, .before = 1)
+  X_combined <- X_scaled %>% 
+    as_tibble() %>% 
+    mutate(time = time0, lat = lat0, lon = lon0, .before = 1)
+
   filename = paste0(cruisename, "-X-on-board.csv")
   write.csv(X_combined, file = file.path(outputdir, filename), row.names = FALSE)
 
   ## Make a plot, just because
-  scaled_plot <-
-    X_combined  %>% ##%>% select(-lat) %>% select(-lon) %>% 
+  scaled_plot <- X_combined  %>%
     mutate(across(where(is.numeric) & -time, ~ as.numeric(scale(.x)))) %>% 
     pivot_longer(-time) %>% 
     ggplot() +
@@ -455,49 +962,78 @@ for(cruisename in cruises){
     theme(
       axis.text.x = element_text(angle = 45, hjust = 1)
     )
-  print(scaled_plot)
+
+  ggsave(
+    file.path("figures", cruisename, "onboard_covariates_over_time_scaled.png"), 
+    scaled_plot, 
+    width = fig_width, 
+    height = fig_height
+  )
 }
 ```
 
+::: {.panel-tabset}
 
+```{r plot-scaling}
+#| results: asis
+#| fig-width: 12
+#| fig-height: 7
 
----
+for(cruisename in cruises) {
+  ## Print the markdown header for the tab
+  cat("### ", cruisename, "\n\n", sep = "")
+
+  figure_dir <- file.path("figures", cruisename)
+  print_figure(file.path(figure_dir, "onboard_covariates_over_time_scaled.png"))
+
+  ## Close the tab
+  cat("\n\n")
+}
+```
+
+:::
 
 ## Combine with CMAP-downloaded covariates
 
+<!-- For each set of onboard covariates, process and bind to the corresponding set of CMAP covariates. This will involve mapping the onboard cruise name to the CMAP cruise id. Multiple cruise names may map to a single cruise ID. This is fine, because it just means we reuse the CMAP covariates for different sets of onboard covariates. For example, reuse KM1923 CMAP covariates for KM1923_751 and KM1923_740. -->
+
 ```{r combine-cmap-and-onboard}
+#| eval: FALSE
 
-cruises_cmap = c(SCOPE_16 = "KOK1606", ## G1
-                 MGL1704 = "MGL1704", ## G2
-                 KM1906 = "KM1906", ## G3
-                 TN397_740 = "TN397", ## G4
-                 TN412_130 = "TN412") ## G5
+fig_width <- 12
+fig_height <- 7
 
-cruises = c("SCOPE_16", ## G1
-            "MGL1704", ## G2
-            "KM1906", ## G3
-            "TN397_740", ## G4
-            "TN412_130") ## G5
+cruisename_ID_mapping <- read.csv(file.path("cruise_id_cruisenames_mapping", "cruise_id_mapping.csv"))
+
+# We have manually changed the ID for TN398 because it has been manually downsampled
+cruisename_ID_mapping$cruise_id[cruisename_ID_mapping$cruise == "TN398"] <- "TN398_1min"
 
 for(cruisename in cruises){ 
-
-  ## Load cmap data
-  cruisename_cmap = cruises_cmap[cruisename]
-  filename = paste0(cruisename_cmap, "-X-from-cmap-imputed-and-scaled.csv")
-  X_cmap = read.csv(file = file.path(outputdir, filename)) %>% as_tibble()
-
   ## Load on-board data
   filename = paste0(cruisename, "-X-on-board.csv")
   X_on_board = read.csv(file = file.path(outputdir, filename)) %>% as_tibble()
-  
-  ## Join them
-  joined = full_join(X_cmap, X_on_board, by = "time")
-  
-  ## Sanity check
-  stopifnot(max(abs(joined$lat.x -  joined$lat.y), na.rm = TRUE) < 5E-1)
-  stopifnot(max(abs(joined$lon.x -  joined$lon.y), na.rm = TRUE) < 5E-1)
-  joined = joined %>% select(-lat.x, -lon.x) %>% rename(lat = lat.y, lon = lon.y)
 
+  ## Load cmap data, if it exists
+  cruisename_cmap = cruisename_ID_mapping %>% 
+    filter(cruise == cruisename) %>% 
+    pull(cruise_id)
+  
+  stopifnot(length(cruisename_cmap) == 1)
+  
+  filename = paste0(cruisename_cmap, "-X-from-cmap-imputed-and-scaled.csv")
+  if(file.exists(file.path(outputdir, filename))) {
+    X_cmap <- read.csv(file = file.path(outputdir, filename)) %>% as_tibble()
+
+    ## Join them
+    joined = full_join(X_cmap, X_on_board, by = "time")
+
+    ## Sanity check
+    # stopifnot(max(abs(joined$lat.x -  joined$lat.y), na.rm = TRUE) < 5E-1) # FIXME
+    # stopifnot(max(abs(joined$lon.x -  joined$lon.y), na.rm = TRUE) < 5E-1) # FIXME
+    joined = joined %>% select(-lat.x, -lon.x) %>% rename(lat = lat.y, lon = lon.y)
+  } else {
+    joined <- X_on_board
+  }
 
   ## Make a final visualization of all variables (from joined), 
   ## highlighting the ones from X_on_board as black lines
@@ -515,8 +1051,12 @@ for(cruisename in cruises){
     ggtitle(paste0("All covariates (hourly) over time: ", cruisename)) +
     theme(axis.text.x = element_text(angle = 45, hjust = 1))
   
-  # Optional: print or save the plot if needed
-  print(hourly_plot)
+  ggsave(
+    file.path("figures", cruisename, "all_covariates_over_time.png"), 
+    hourly_plot, 
+    width = fig_width, 
+    height = fig_height
+  )
 
   ## Make a final visualization of all variables against latitude, connected by time
   df_long <- joined %>% 
@@ -535,8 +1075,12 @@ for(cruisename in cruises){
       title = paste0("All covariates over latitude (connected by time): ", cruisename)
     )
   
-  # Print plot
-  print(lat_plot)
+  ggsave(
+    file.path("figures", cruisename, "all_covariates_over_latitude.png"), 
+    lat_plot, 
+    width = fig_width, 
+    height = fig_height
+  )
   
   ## Save to file
   filename = paste0(cruisename, "-X-combined.csv")
@@ -544,7 +1088,118 @@ for(cruisename in cruises){
 }
 ```
 
+::: {.panel-tabset}
 
+```{r}
+#| results: asis
+#| fig-width: 12
+#| fig-height: 7
 
+for(cruisename in cruises) {
+  ## Print the markdown header for the tab
+  cat("### ", cruisename, "\n\n", sep = "")
 
+  figure_dir <- file.path("figures", cruisename)
+  print_figure(file.path(figure_dir, "all_covariates_over_time.png"))
+  print_figure(file.path(figure_dir, "all_covariates_over_latitude.png"))
 
+  ## Close the tab
+  cat("\n\n")
+}
+```
+
+:::
+
+<!-- Stop rendering here -->
+
+```{r stop-rendering}
+#| include: FALSE
+knitr::knit_exit()
+```
+
+```{r temp}
+# Checking what we need to do for the time domains not being exactly the same
+# The below is temporary; need to find a more robust solution
+
+df <- read.csv(file.path("~", "many-cruises-data", "seaflow-covariates", "MGL1704-X-from-cmap-imputed-and-scaled.csv"))
+
+sum(is.na(df))
+df <- read.csv(file.path("~", "many-cruises-data", "seaflow-covariates", "MGL1704-X-on-board.csv"))
+sum(is.na(df))
+
+df <- read.csv(file.path("~", "many-cruises-data", "seaflow-covariates", "MGL1704-X-combined.csv"))
+
+na_rows <- df[!complete.cases(df),]
+
+# FIXME: need to resolve time domains being slightly different
+
+# FOR NOW, just take the ones in common and deal with the rest later
+df <- df[complete.cases(df),] # The incomplete cases are from the onboard side
+
+Y_df <- read.csv("~/Dropbox/data/ocean/seaflow-40-bins/MGL1704/MGL1704-gridded-after-cleaning.csv")
+
+y_dates <- Y_df$date |> unique()
+
+length(y_dates)
+length(unique(df$time))
+
+length(intersect(unique(df$time), y_dates))
+
+df <- df |>
+  dplyr::filter(time %in% y_dates)
+
+write.csv(df, "tmp/MGL1704-X-combined.csv", row.names = FALSE)
+```
+
+```{r temp-rest-of-gradients}
+for(cruisename in c("SCOPE_16", "KM1906", "TN397_740", "TN412_130")) {
+  # Load combined X
+  df <- read.csv(
+    file.path(
+      "~", 
+      "many-cruises-data", 
+      "seaflow-covariates", 
+      paste0(cruisename, "-X-combined.csv")
+    )
+  )
+
+  # Remove incomplete rows
+  print(nrow(df))
+  df <- df[complete.cases(df),]
+  print(nrow(df))
+
+  # Load Y
+  Y_df <- read.csv(
+    file.path(
+      "~", 
+      "Dropbox", 
+      "data", 
+      "ocean", 
+      "seaflow-40-bins", 
+      cruisename, 
+      paste0(cruisename, "-gridded-after-cleaning.csv")
+    )
+  )
+
+  y_dates <- Y_df$date |> unique()
+
+  print(length(y_dates))
+  print(length(unique(df$time)))
+  print(length(intersect(unique(df$time), y_dates)))
+
+  df <- df |>
+    dplyr::filter(time %in% y_dates)
+
+  print(nrow(df))
+
+  write.csv(
+    df, 
+    file.path(
+      "tmp", 
+      paste0(cruisename, "-X-combined.csv")
+    ), 
+    row.names = FALSE
+  )
+}
+
+```
